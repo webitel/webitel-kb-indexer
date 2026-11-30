@@ -61,6 +61,10 @@ class Settings(BaseSettings):
     kb_api_service: str = "webitel-kb"
     kb_api_service_token: str = ""
     kb_api_tls: bool = False
+    # The CA kb-api's certificate is issued by, and the name in that certificate:
+    # the address from consul is an ip the certificate does not carry.
+    kb_api_tls_ca: str = ""
+    kb_api_tls_server_name: str = ""
     kb_api_timeout: float = Field(default=5.0, gt=0)
 
     # How long a resolved model is reused, and how long one provider call may take.
@@ -101,6 +105,15 @@ class Settings(BaseSettings):
     def _long_enough_token(cls, value: str) -> str:
         if value.strip() and len(value) < MIN_TOKEN_LENGTH:
             msg = f"service token must be at least {MIN_TOKEN_LENGTH} characters"
+            raise ValueError(msg)
+
+        return value
+
+    @field_validator("kb_api_tls_ca")
+    @classmethod
+    def _readable_ca(cls, value: str) -> str:
+        if value.strip() and not Path(value).is_file():
+            msg = f"no CA certificate at {value!r}"
             raise ValueError(msg)
 
         return value
