@@ -252,7 +252,7 @@ def connect(settings: Settings) -> Iterator[Reconnecting]:
         settings.kb_api_service_token,
         settings.kb_api_timeout,
         ca=Path(settings.kb_api_tls_ca).read_bytes() if settings.kb_api_tls_ca else None,
-        server_name=settings.kb_api_tls_server_name,
+        server_name=service,
     )
 
     try:

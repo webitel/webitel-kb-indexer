@@ -176,7 +176,7 @@ def test_the_kb_api_settings_have_defaults_that_do_not_have_to_be_set(complete_e
     assert settings.kb_api_service == "webitel-kb"
     assert settings.kb_api_service_token == TOKEN
     assert settings.kb_api_tls is False
-    assert (settings.kb_api_tls_ca, settings.kb_api_tls_server_name) == ("", "")
+    assert settings.kb_api_tls_ca == ""
     assert (settings.kb_api_timeout, settings.embedding_timeout, settings.embedding_cache_ttl) == (5.0, 30.0, 300.0)
 
 

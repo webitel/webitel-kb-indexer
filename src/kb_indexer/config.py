@@ -61,10 +61,9 @@ class Settings(BaseSettings):
     kb_api_service: str = "webitel-kb"
     kb_api_service_token: str = ""
     kb_api_tls: bool = False
-    # The CA kb-api's certificate is issued by, and the name in that certificate:
-    # the address from consul is an ip the certificate does not carry.
+    # The CA kb-api's certificate is issued by; the certificate is checked
+    # against kb_api_service, as consul gives an ip it does not carry.
     kb_api_tls_ca: str = ""
-    kb_api_tls_server_name: str = ""
     kb_api_timeout: float = Field(default=5.0, gt=0)
 
     # How long a resolved model is reused, and how long one provider call may take.
