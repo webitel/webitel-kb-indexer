@@ -8,6 +8,7 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Protocol, cast
 
 import grpc
@@ -110,9 +111,22 @@ class Reconnecting:
     """A resolver that opens the channel when it is needed and drops it when a
     call fails."""
 
-    def __init__(self, target: Callable[[], str], tls: bool, token: str, timeout: float) -> None:
+    def __init__(  # noqa: PLR0913
+        self,
+        target: Callable[[], str],
+        tls: bool,
+        token: str,
+        timeout: float,
+        *,
+        ca: bytes | None = None,
+        server_name: str = "",
+    ) -> None:
         self._target = target
         self._tls = tls
+        self._ca = ca
+        self._options: tuple[tuple[str, str], ...] = CHANNEL_OPTIONS
+        if server_name:
+            self._options = (*CHANNEL_OPTIONS, ("grpc.ssl_target_name_override", server_name))
         self._token = token
         self._timeout = timeout
         self._lock = threading.Lock()
@@ -149,7 +163,11 @@ class Reconnecting:
             if self._resolver is None or self._channel is None:
                 target = self._target()
                 self._channel = (
-                    grpc.secure_channel(target, grpc.ssl_channel_credentials(), options=CHANNEL_OPTIONS)
+                    grpc.secure_channel(
+                        target,
+                        grpc.ssl_channel_credentials(root_certificates=self._ca),
+                        options=self._options,
+                    )
                     if self._tls
                     else grpc.insecure_channel(target, options=CHANNEL_OPTIONS)
                 )
@@ -233,6 +251,8 @@ def connect(settings: Settings) -> Iterator[Reconnecting]:
         settings.kb_api_tls,
         settings.kb_api_service_token,
         settings.kb_api_timeout,
+        ca=Path(settings.kb_api_tls_ca).read_bytes() if settings.kb_api_tls_ca else None,
+        server_name=service,
     )
 
     try:

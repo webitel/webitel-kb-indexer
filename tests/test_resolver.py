@@ -317,8 +317,27 @@ def test_the_channel_is_closed_when_the_process_leaves(complete_env, channels, l
     channel = channels.made[-1]
     assert channel.target == "ipv4:10.0.0.4:22106"
     assert (channel.credentials is not None) is tls
-    assert channel.options == CHANNEL_OPTIONS
+    named = (("grpc.ssl_target_name_override", "webitel-kb"),) if tls else ()
+    assert channel.options == (*CHANNEL_OPTIONS, *named)
     assert channel.closed
+
+
+def test_kb_api_is_trusted_by_the_configured_ca(complete_env, channels, looked_up, monkeypatch, tmp_path):
+    looked_up(Instance("10.0.0.4", 22106))
+    ca = tmp_path / "ca.crt"
+    ca.write_bytes(b"ca-pem")
+    trusted = []
+    monkeypatch.setattr(
+        grpc, "ssl_channel_credentials", lambda root_certificates=None: trusted.append(root_certificates)
+    )
+    complete_env.setenv("KB_API_TLS", "true")
+    complete_env.setenv("KB_API_TLS_CA", str(ca))
+
+    with connect(config.load(env_file=None)) as resolver:
+        resolver.resolve(5)
+
+    assert trusted == [b"ca-pem"]
+    assert channels.made[-1].options == (*CHANNEL_OPTIONS, ("grpc.ssl_target_name_override", "webitel-kb"))
 
 
 def test_nothing_is_looked_up_or_dialed_before_the_first_call(complete_env, channels, looked_up):
