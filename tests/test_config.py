@@ -176,7 +176,15 @@ def test_the_kb_api_settings_have_defaults_that_do_not_have_to_be_set(complete_e
     assert settings.kb_api_service == "webitel-kb"
     assert settings.kb_api_service_token == TOKEN
     assert settings.kb_api_tls is False
+    assert settings.kb_api_tls_ca == ""
     assert (settings.kb_api_timeout, settings.embedding_timeout, settings.embedding_cache_ttl) == (5.0, 30.0, 300.0)
+
+
+def test_a_ca_that_is_not_there_is_a_configuration_error(complete_env, tmp_path):
+    complete_env.setenv("KB_API_TLS_CA", str(tmp_path / "missing.crt"))
+
+    with pytest.raises(config.ConfigError, match="KB_API_TLS_CA"):
+        config.load(env_file=None)
 
 
 def test_a_token_kb_api_would_refuse_is_refused_here(complete_env):
